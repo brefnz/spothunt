@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1026013789690",
+    "project_id": "spothunt-camera",
+    "storage_bucket": "spothunt-camera.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1026013789690:android:1064ee6549757168393843",
+        "android_client_info": {
+          "package_name": "com.example.spothunt"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBYVNEaR_7YEzemMot5sh3_WcOZk6666kg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
