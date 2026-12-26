@@ -9,7 +9,9 @@ import 'gear_page.dart';
 import 'login_page.dart';
 import '../widgets/spot_ui.dart' show spotImage;
 import 'profile_actions.dart';
+
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
+
 import '../models/spot_model.dart';
 import '../providers/spot_provider.dart';
 import '../providers/wishlist_provider.dart';
@@ -95,9 +97,8 @@ class ProfilePage extends StatelessWidget {
       );
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Gagal keluar dari akun: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal keluar dari akun: $e')));
     }
   }
 
@@ -139,7 +140,7 @@ class ProfilePage extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: LayoutBuilder(
-          builder: (context, c) => c.maxWidth > c.maxHeight
+          builder: (context, c) => c.maxWidth >= 900 && c.maxWidth > c.maxHeight
               ? _wide(context, name, auth.isLoading, c.biggest)
               : SingleChildScrollView(
                   child: _narrow(context, name, auth.isLoading, c.maxWidth),
@@ -212,39 +213,138 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  /// HP: bagian yang sama disusun vertikal.
+  /// HP: kartu akun, statistik 2x2, menu ringkas, lalu aktivitas.
   Widget _narrow(
     BuildContext context,
     String name,
     bool loading,
     double width,
   ) {
-    const gap = SizedBox(height: 14);
-    final half = (width - 32 - 12) / 2;
+    const gap = SizedBox(height: 12);
+    final half = (width - 10) / 2;
+
+    Widget item(IconData icon, String label, VoidCallback onTap) => ListTile(
+      dense: true,
+      leading: Icon(icon, color: _navy),
+      title: Text(label, style: _t(14, FontWeight.w700)),
+      trailing: const Icon(Icons.chevron_right, color: _navy),
+      onTap: onTap,
+    );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: 180, child: _banner(context, name, width >= 600)),
+          Container(
+            decoration: _box(),
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                InkWell(
+                  onTap: () => changePhoto(context),
+                  child: Stack(
+                    children: [
+                      _avatar(68),
+                      const Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: CircleAvatar(
+                          radius: 12,
+                          backgroundColor: Colors.white,
+                          child: Icon(
+                            Icons.camera_alt_outlined,
+                            size: 15,
+                            color: _navy,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _t(18, FontWeight.w800),
+                      ),
+                      Text(
+                        'Photographer Enthusiast',
+                        style: _t(12, FontWeight.w500, _blue),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Edit profil',
+                  onPressed: () => editName(context),
+                  icon: const Icon(Icons.edit_outlined, color: _navy),
+                ),
+              ],
+            ),
+          ),
           gap,
           Wrap(
-            spacing: 12,
-            runSpacing: 12,
+            spacing: 10,
+            runSpacing: 10,
             children: [
               for (var i = 0; i < 4; i++)
-                SizedBox(width: half, height: 100, child: _stat(context, i)),
+                SizedBox(width: half, height: 84, child: _stat(context, i)),
             ],
           ),
           gap,
-          SizedBox(height: 286, child: _chartCard(context)),
+          Material(
+            color: Colors.white,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: _line, width: 1.5),
+            ),
+            child: Column(
+              children: [
+                item(
+                  Icons.favorite_border,
+                  'My Wishlist',
+                  () => onOpenTab?.call(2),
+                ),
+                item(
+                  Icons.location_on_outlined,
+                  'My Spots',
+                  () => _open(context, const MySpotsPage()),
+                ),
+                item(
+                  Icons.camera_alt_outlined,
+                  'My Gear',
+                  () => _open(context, const GearPage()),
+                ),
+                item(
+                  Icons.settings_outlined,
+                  'Settings',
+                  () => showSettings(context),
+                ),
+                item(
+                  Icons.help_outline,
+                  'Help & Support',
+                  () => showHelp(context),
+                ),
+              ],
+            ),
+          ),
+          gap,
+          SizedBox(height: 240, child: _chartCard(context)),
           gap,
           SizedBox(height: 286, child: _recentCard(context)),
           gap,
-          _settings(context, false),
-          gap,
-          SizedBox(height: 701, child: _sidebar(context, name, loading)),
+          OutlinedButton.icon(
+            onPressed: loading ? null : () => _logout(context),
+            icon: const Icon(Icons.logout),
+            label: Text(loading ? 'Logging out...' : 'Log Out'),
+          ),
         ],
       ),
     );
@@ -423,7 +523,7 @@ class ProfilePage extends StatelessWidget {
     final (icon, color, value, label) = _statsFor(context)[i];
     return Container(
       decoration: _box(),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,

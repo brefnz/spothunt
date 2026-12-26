@@ -28,9 +28,9 @@ class _GearPageState extends State<GearPage> {
 
   Future<void> _showGearForm({GearModel? gear}) async {
     final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController(text: gear?.name ?? '');
-    final brandController = TextEditingController(text: gear?.brand ?? '');
-    final modelController = TextEditingController(text: gear?.model ?? '');
+    var name = gear?.name ?? '';
+    var brand = gear?.brand ?? '';
+    var model = gear?.model ?? '';
 
     String selectedType = gear?.type ?? 'Kamera';
     bool isSaving = false;
@@ -78,7 +78,8 @@ class _GearPageState extends State<GearPage> {
                       ),
                       const SizedBox(height: 14),
                       TextFormField(
-                        controller: nameController,
+                        initialValue: name,
+                        onChanged: (value) => name = value,
                         decoration: const InputDecoration(
                           labelText: 'Nama Gear',
                           hintText: 'Contoh: Canon EOS 90D',
@@ -93,7 +94,8 @@ class _GearPageState extends State<GearPage> {
                       ),
                       const SizedBox(height: 14),
                       TextFormField(
-                        controller: brandController,
+                        initialValue: brand,
+                        onChanged: (value) => brand = value,
                         decoration: const InputDecoration(
                           labelText: 'Merek',
                           hintText: 'Contoh: Canon',
@@ -108,7 +110,8 @@ class _GearPageState extends State<GearPage> {
                       ),
                       const SizedBox(height: 14),
                       TextFormField(
-                        controller: modelController,
+                        initialValue: model,
+                        onChanged: (value) => model = value,
                         decoration: const InputDecoration(
                           labelText: 'Model (Opsional)',
                           hintText: 'Contoh: EOS 90D',
@@ -143,12 +146,12 @@ class _GearPageState extends State<GearPage> {
                           final newGear = GearModel(
                             id: gear?.id ?? '',
                             userId: userId,
-                            name: nameController.text.trim(),
+                            name: name.trim(),
                             type: selectedType,
-                            brand: brandController.text.trim(),
-                            model: modelController.text.trim().isEmpty
+                            brand: brand.trim(),
+                            model: model.trim().isEmpty
                                 ? null
-                                : modelController.text.trim(),
+                                : model.trim(),
                             createdAt: gear?.createdAt ?? DateTime.now(),
                           );
 
@@ -201,10 +204,6 @@ class _GearPageState extends State<GearPage> {
         );
       },
     );
-
-    nameController.dispose();
-    brandController.dispose();
-    modelController.dispose();
   }
 
   Future<void> _deleteGear(GearModel gear) async {

@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../widgets/top_bar.dart';
 
 import '../models/spot_model.dart';
@@ -192,7 +193,7 @@ class _MapContentState extends State<MapContent> with SearchAware<MapContent> {
 
     return LayoutBuilder(
       builder: (context, c) {
-        final height = math.max(c.maxHeight, 620.0);
+        final height = math.max(c.maxHeight, 580.0);
         return FittedBox(
           fit: BoxFit.scaleDown,
           child: SizedBox(
@@ -315,7 +316,7 @@ class _MapContentState extends State<MapContent> with SearchAware<MapContent> {
       clipBehavior: Clip.antiAlias,
       backgroundColor: Colors.white,
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
       ),
       builder: (_) => Builder(builder: (sheet) => _detail(sheet, s)),
     );
@@ -347,9 +348,9 @@ class _MapContentState extends State<MapContent> with SearchAware<MapContent> {
       children: [
         FlutterMap(
           mapController: _map,
-          options: const MapOptions(
-            initialCenter: LatLng(-2.5, 118),
-            initialZoom: 5,
+          options: MapOptions(
+            initialCenter: const LatLng(-2.5, 118),
+            initialZoom: MediaQuery.sizeOf(context).width < 600 ? 3.5 : 5,
             minZoom: 3,
             maxZoom: 18,
           ),

@@ -102,9 +102,8 @@ class _SpotDetailPageState extends State<SpotDetailPage> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Terjadi kesalahan: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Terjadi kesalahan: $e')));
     } finally {
       if (mounted) {
         setState(() {
@@ -168,7 +167,7 @@ class _SpotDetailPageState extends State<SpotDetailPage> {
   );
 
   Widget _info(IconData icon, String label, String? value) => Container(
-    width: 160,
+    width: MediaQuery.sizeOf(context).width < 600 ? 130 : 160,
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: softMint,

@@ -38,6 +38,7 @@ class SpotScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = MediaQuery.sizeOf(context).width < 600;
     return ColoredBox(
       color: pageBg,
       child: SafeArea(
@@ -50,17 +51,22 @@ class SpotScaffold extends StatelessWidget {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: mint,
-                    child: Icon(icon, color: navy, size: 28),
-                  ),
-                  const SizedBox(width: 14),
+                  if (!phone) ...[
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: mint,
+                      child: Icon(icon, color: navy, size: 28),
+                    ),
+                    const SizedBox(width: 14),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: ts(24, FontWeight.w800)),
+                        Text(
+                          title,
+                          style: ts(phone ? 19 : 24, FontWeight.w800),
+                        ),
                         Text(subtitle, style: ts(13, FontWeight.w500, blue)),
                       ],
                     ),
@@ -170,7 +176,7 @@ class SpotTile extends StatelessWidget {
 SliverGridDelegate spotGrid(bool list) =>
     SliverGridDelegateWithMaxCrossAxisExtent(
       maxCrossAxisExtent: list ? 900 : 320,
-      mainAxisExtent: 260,
+      mainAxisExtent: list ? 260 : 240,
       crossAxisSpacing: 14,
       mainAxisSpacing: 14,
     );
@@ -247,7 +253,9 @@ class PageFrame extends StatelessWidget {
       child: SizedBox(
         width: double.infinity,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.sizeOf(context).width < 600 ? 10 : 16,
+          ),
           child: child,
         ),
       ),
