@@ -8,6 +8,7 @@ import '../models/spot_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/spot_provider.dart';
 import '../services/storage_service.dart';
+import '../widgets/spot_ui.dart' show spotProvider;
 
 class EditSpotPage extends StatefulWidget {
   final SpotModel spot;
@@ -438,8 +439,8 @@ class _EditSpotPageState extends State<EditSpotPage> {
                   runSpacing: 10,
                   children: List.generate(_existingImages.length, (index) {
                     return _buildImageItem(
-                      image: Image.network(
-                        _existingImages[index],
+                      image: Image(
+                        image: spotProvider(_existingImages[index]),
                         width: 100,
                         height: 100,
                         fit: BoxFit.cover,

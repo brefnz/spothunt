@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../data/sample_spots.dart';
 import '../models/spot_model.dart';
 import '../services/firestore_service.dart';
 
@@ -17,7 +18,15 @@ class SpotProvider extends ChangeNotifier {
   StreamSubscription<List<SpotModel>>? _publishedSubscription;
   StreamSubscription<List<SpotModel>>? _userSubscription;
 
-  List<SpotModel> get publishedSpots => _publishedSpots;
+  List<SpotModel> get publishedSpots {
+    // Data contoh yang sudah ada di Firestore tidak ditampilkan dua kali.
+    final saved = {for (final s in _publishedSpots) s.id};
+    return [
+      ..._publishedSpots,
+      ...sampleSpots.where((s) => !saved.contains(s.id)),
+    ];
+  }
+
   List<SpotModel> get userSpots => _userSpots;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -82,7 +91,13 @@ class SpotProvider extends ChangeNotifier {
     _setLoading(true);
 
     try {
-      return await _firestoreService.getSpotById(spotId);
+      final sample = sampleSpots.where((s) => s.id == spotId).firstOrNull;
+      try {
+        return await _firestoreService.getSpotById(spotId) ?? sample;
+      } catch (_) {
+        if (sample != null) return sample;
+        rethrow;
+      }
     } catch (e) {
       _errorMessage = e.toString();
       rethrow;

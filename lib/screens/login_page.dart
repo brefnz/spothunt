@@ -173,9 +173,7 @@ class _LoginPageState extends State<LoginPage> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(32),
         border: Border.all(color: const Color(0xFFD8E9E6)),
-        boxShadow: const [
-          BoxShadow(color: Color(0x14000000), blurRadius: 24),
-        ],
+        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 24)],
       ),
       child: Form(
         key: _formKey,

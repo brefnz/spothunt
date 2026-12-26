@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../widgets/top_bar.dart';
 
 import '../models/spot_model.dart';
 import '../providers/auth_provider.dart';
@@ -14,8 +15,8 @@ class WishlistPage extends StatefulWidget {
   State<WishlistPage> createState() => _WishlistPageState();
 }
 
-class _WishlistPageState extends State<WishlistPage> {
-  String _query = '';
+class _WishlistPageState extends State<WishlistPage>
+    with SearchAware<WishlistPage> {
   bool _list = false;
   final _spots = <String, Future<SpotModel?>>{};
 
@@ -32,14 +33,11 @@ class _WishlistPageState extends State<WishlistPage> {
   }
 
   Widget _item(String id) => FutureBuilder<SpotModel?>(
-    future: _spots.putIfAbsent(
-      id,
-      () {
-        // Ditunda agar provider tidak notify saat build berlangsung.
-        final provider = context.read<SpotProvider>();
-        return Future.microtask(() => provider.getSpotById(id));
-      },
-    ),
+    future: _spots.putIfAbsent(id, () {
+      // Ditunda agar provider tidak notify saat build berlangsung.
+      final provider = context.read<SpotProvider>();
+      return Future.microtask(() => provider.getSpotById(id));
+    }),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
         return const Center(child: CircularProgressIndicator());
@@ -64,7 +62,9 @@ class _WishlistPageState extends State<WishlistPage> {
       final text = '${spot.title} ${spot.address}'.toLowerCase();
       return Opacity(
         // Hasil yang tidak cocok dengan pencarian diredupkan.
-        opacity: text.contains(_query.toLowerCase().trim()) ? 1 : 0.25,
+        opacity: text.contains(searchController.text.toLowerCase().trim())
+            ? 1
+            : 0.25,
         child: SpotTile(spot: spot),
       );
     },
@@ -79,7 +79,6 @@ class _WishlistPageState extends State<WishlistPage> {
       icon: Icons.favorite_border,
       title: 'My Wishlist',
       subtitle: '${items.length} saved photography spots',
-      onSearch: (v) => setState(() => _query = v),
       actions: [viewToggle(_list, (v) => setState(() => _list = v))],
       child: items.isEmpty
           ? Center(

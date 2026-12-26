@@ -1,12 +1,18 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../data/sample_spots.dart';
 import '../models/spot_model.dart';
 import '../models/user_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../services/firestore_service.dart';
 import 'edit_spot_page.dart';
+import '../widgets/spot_ui.dart';
+import '../widgets/top_bar.dart';
 
 class SpotDetailPage extends StatefulWidget {
   final SpotModel spot;
@@ -25,15 +31,21 @@ class _SpotDetailPageState extends State<SpotDetailPage> {
 
   late SpotModel _currentSpot;
 
-  static const Color primaryColor = Color(0xFF263746);
-  static const Color accentColor = Color(0xFFE6A84C);
-  static const Color backgroundColor = Color(0xFFF8F7F4);
-
   @override
   void initState() {
     super.initState();
     _currentSpot = widget.spot;
-    _uploaderFuture = _firestoreService.getUser(widget.spot.userId);
+    final sample = sampleUsers[widget.spot.userId];
+    _uploaderFuture = sample == null
+        ? _firestoreService.getUser(widget.spot.userId)
+        : Future.value(
+            UserModel(
+              uid: widget.spot.userId,
+              email: '',
+              displayName: sample,
+              createdAt: widget.spot.createdAt,
+            ),
+          );
   }
 
   Future<void> _openEditPage() async {
@@ -102,19 +114,6 @@ class _SpotDetailPageState extends State<SpotDetailPage> {
     }
   }
 
-  Widget _buildImagePlaceholder({double height = 220, double? width}) {
-    return Container(
-      width: width ?? double.infinity,
-      height: height,
-      color: Colors.grey.shade200,
-      child: const Icon(
-        Icons.image_not_supported_outlined,
-        size: 45,
-        color: Colors.grey,
-      ),
-    );
-  }
-
   void _showFullImage(String imageUrl) {
     showDialog(
       context: context,
@@ -127,8 +126,8 @@ class _SpotDetailPageState extends State<SpotDetailPage> {
             alignment: Alignment.center,
             children: [
               InteractiveViewer(
-                child: Image.network(
-                  imageUrl,
+                child: Image(
+                  image: spotProvider(imageUrl),
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) {
                     return const Icon(
@@ -156,414 +155,190 @@ class _SpotDetailPageState extends State<SpotDetailPage> {
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: primaryColor,
-      ),
-    );
-  }
+  Widget _card(Widget child) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: line, width: 1.5),
+    ),
+    child: child,
+  );
 
-  Widget _buildCameraInfo(String label, String value, IconData icon) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: accentColor, size: 22),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: primaryColor,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCard({required Widget child}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildUploaderCard() {
-    return FutureBuilder<UserModel?>(
-      future: _uploaderFuture,
-      builder: (context, snapshot) {
-        String uploaderName = 'Pengguna SpotHunt';
-
-        if (snapshot.hasData && snapshot.data != null) {
-          final name = snapshot.data!.displayName.trim();
-
-          if (name.isNotEmpty) {
-            uploaderName = name;
-          }
-        }
-
-        return _buildCard(
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF5EBDD),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.person_outline,
-                  color: primaryColor,
-                  size: 27,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Diunggah oleh',
-                      style: TextStyle(fontSize: 12, color: Colors.blueGrey),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      snapshot.connectionState == ConnectionState.waiting
-                          ? 'Memuat nama...'
-                          : uploaderName,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: primaryColor,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    const Text(
-                      'Kontributor SpotHunt',
-                      style: TextStyle(fontSize: 12, color: Colors.black54),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  Widget _info(IconData icon, String label, String? value) => Container(
+    width: 160,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: softMint,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: navy),
+        const SizedBox(height: 6),
+        Text(label, style: ts(12, FontWeight.w500, blue)),
+        Text(value ?? '-', style: ts(15, FontWeight.w800)),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final spot = _currentSpot;
-    final user = context.watch<AuthProvider>().user;
-    final isOwner = user != null && user.uid == spot.userId;
+    final saved = context.watch<WishlistProvider>().isSaved(spot.id);
+    final isOwner = context.watch<AuthProvider>().user?.uid == spot.userId;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
 
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      appBar: AppBar(
-        title: const Text(
-          'Detail Spot',
-          style: TextStyle(fontWeight: FontWeight.bold, color: primaryColor),
-        ),
-        backgroundColor: backgroundColor,
-        foregroundColor: primaryColor,
-        elevation: 0,
-        actions: [
-          if (isOwner)
-            IconButton(
-              tooltip: 'Edit Spot',
-              onPressed: _openEditPage,
-              icon: const Icon(Icons.edit_outlined, color: primaryColor),
+    final gallery = Column(
+      children: [
+        GestureDetector(
+          onTap: spot.imageUrls.isEmpty
+              ? null
+              : () => _showFullImage(spot.imageUrls.first),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: SizedBox(
+              height: wide ? 420 : 240,
+              width: double.infinity,
+              child: spotImage(spot.imageUrls.firstOrNull),
             ),
-          Consumer<WishlistProvider>(
-            builder: (context, wishlistProvider, child) {
-              final isSaved = wishlistProvider.isSaved(spot.id);
-
-              return IconButton(
-                tooltip: isSaved ? 'Hapus dari favorit' : 'Simpan ke favorit',
-                onPressed: _isProcessing ? null : _toggleWishlist,
-                icon: _isProcessing
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(
-                        isSaved ? Icons.bookmark : Icons.bookmark_border,
-                        color: accentColor,
-                        size: 28,
+          ),
+        ),
+        if (spot.imageUrls.length > 1) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 90,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final url in spot.imageUrls)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: GestureDetector(
+                      onTap: () => _showFullImage(url),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(width: 120, child: spotImage(url)),
                       ),
-              );
-            },
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            GestureDetector(
-              onTap: spot.imageUrls.isNotEmpty
-                  ? () => _showFullImage(spot.imageUrls.first)
-                  : null,
-              child: Stack(
+        const SizedBox(height: 14),
+      ],
+    );
+
+    final details = Column(
+      children: [
+        _card(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Chip(label: Text(spot.category), backgroundColor: softMint),
+              const SizedBox(height: 8),
+              Text(spot.title, style: ts(28, FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(spot.address, style: ts(14, FontWeight.w500, blue)),
+              const SizedBox(height: 12),
+              Text(spot.description, style: ts(14)),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
                 children: [
-                  if (spot.imageUrls.isNotEmpty)
-                    Image.network(
-                      spot.imageUrls.first,
-                      width: double.infinity,
-                      height: 260,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return _buildImagePlaceholder(height: 260);
-                      },
-                    )
-                  else
-                    _buildImagePlaceholder(height: 260),
-                  if (spot.imageUrls.isNotEmpty)
-                    Positioned(
-                      right: 15,
-                      bottom: 15,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.zoom_in, color: Colors.white, size: 17),
-                            SizedBox(width: 5),
-                            Text(
-                              'Lihat foto',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
+                  ElevatedButton.icon(
+                    onPressed: () => launchUrl(
+                      Uri.parse(
+                        'https://www.google.com/maps/search/?api=1'
+                        '&query=${spot.latitude},${spot.longitude}',
                       ),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    icon: const Icon(Icons.near_me_outlined),
+                    label: const Text('Open in Maps'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _isProcessing ? null : _toggleWishlist,
+                    icon: Icon(saved ? Icons.favorite : Icons.favorite_border),
+                    label: Text(saved ? 'Tersimpan' : 'Add to Wishlist'),
+                  ),
+                  if (isOwner)
+                    OutlinedButton.icon(
+                      onPressed: _openEditPage,
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit'),
                     ),
                 ],
               ),
+            ],
+          ),
+        ),
+        _card(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Photography Info', style: ts(17, FontWeight.w800)),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _info(Icons.iso, 'ISO', spot.iso),
+                  _info(Icons.timer_outlined, 'Shutter', spot.shutterSpeed),
+                  _info(Icons.camera, 'Aperture', spot.aperture),
+                  _info(Icons.wb_sunny_outlined, 'Best Time', spot.bestTime),
+                ],
+              ),
+            ],
+          ),
+        ),
+        FutureBuilder<UserModel?>(
+          future: _uploaderFuture,
+          builder: (context, snapshot) => _card(
+            Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: mint,
+                  child: Icon(Icons.person, color: navy),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Dibagikan oleh ${snapshot.data?.displayName ?? 'SpotHunt'}',
+                  style: ts(14, FontWeight.w700),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
+          ),
+        ),
+      ],
+    );
+
+    return Scaffold(
+      backgroundColor: pageBg,
+      appBar: const TopBar(),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          vertical: 16,
+          horizontal: math.max(
+            16,
+            (MediaQuery.sizeOf(context).width - 1400) / 2,
+          ),
+        ),
+        child: wide
+            ? Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFE9C7),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      spot.category,
-                      style: const TextStyle(
-                        color: Color(0xFF9B681E),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    spot.title,
-                    style: const TextStyle(
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                      color: primaryColor,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.location_on_outlined,
-                        color: accentColor,
-                        size: 21,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          spot.address,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Colors.blueGrey,
-                            height: 1.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  _buildUploaderCard(),
-                  const SizedBox(height: 24),
-                  _buildCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildSectionTitle('Deskripsi Spot'),
-                        const SizedBox(height: 12),
-                        Text(
-                          spot.description.isNotEmpty
-                              ? spot.description
-                              : 'Belum ada deskripsi untuk spot ini.',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            height: 1.7,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  _buildCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildSectionTitle('Informasi Fotografi'),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            _buildCameraInfo(
-                              'ISO',
-                              spot.iso ?? '-',
-                              Icons.camera_alt_outlined,
-                            ),
-                            const SizedBox(width: 10),
-                            _buildCameraInfo(
-                              'Shutter Speed',
-                              spot.shutterSpeed ?? '-',
-                              Icons.shutter_speed,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            _buildCameraInfo(
-                              'Aperture',
-                              spot.aperture ?? '-',
-                              Icons.camera,
-                            ),
-                            const SizedBox(width: 10),
-                            _buildCameraInfo(
-                              'Waktu Terbaik',
-                              spot.bestTime ?? '-',
-                              Icons.wb_sunny_outlined,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (spot.imageUrls.length > 1) ...[
-                    const SizedBox(height: 24),
-                    _buildSectionTitle('Dokumentasi Foto'),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      height: 125,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: spot.imageUrls.length,
-                        separatorBuilder: (context, index) {
-                          return const SizedBox(width: 12);
-                        },
-                        itemBuilder: (context, index) {
-                          return GestureDetector(
-                            onTap: () {
-                              _showFullImage(spot.imageUrls[index]);
-                            },
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.network(
-                                spot.imageUrls[index],
-                                width: 155,
-                                height: 125,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return _buildImagePlaceholder(
-                                    width: 155,
-                                    height: 125,
-                                  );
-                                },
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 28),
-                  SizedBox(
-                    width: double.infinity,
-                    child: Consumer<WishlistProvider>(
-                      builder: (context, wishlistProvider, child) {
-                        final isSaved = wishlistProvider.isSaved(spot.id);
-
-                        return ElevatedButton.icon(
-                          onPressed: _isProcessing ? null : _toggleWishlist,
-                          icon: Icon(
-                            isSaved ? Icons.bookmark : Icons.bookmark_border,
-                          ),
-                          label: Text(
-                            isSaved
-                                ? 'Hapus dari Favorit'
-                                : 'Simpan ke Favorit',
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: primaryColor,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 20),
+                  Expanded(child: gallery),
+                  const SizedBox(width: 16),
+                  Expanded(child: details),
                 ],
-              ),
-            ),
-          ],
-        ),
+              )
+            : Column(children: [gallery, details]),
       ),
     );
   }

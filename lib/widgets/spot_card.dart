@@ -81,7 +81,9 @@ class SpotCard extends StatelessWidget {
             spot.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 14),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontSize: 14),
           ),
           Text(
             spot.address,

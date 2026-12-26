@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/gear_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/gear_provider.dart';
+import '../widgets/top_bar.dart';
 
 class GearPage extends StatefulWidget {
   const GearPage({super.key});
@@ -14,14 +15,15 @@ class GearPage extends StatefulWidget {
 
 class _GearPageState extends State<GearPage> {
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    final userId = context.read<AuthProvider>().user?.uid;
-
-    if (userId != null) {
-      context.read<GearProvider>().listenUserGears(userId);
-    }
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final userId = context.read<AuthProvider>().user?.uid;
+      if (userId != null) {
+        context.read<GearProvider>().listenUserGears(userId);
+      }
+    });
   }
 
   Future<void> _showGearForm({GearModel? gear}) async {
@@ -252,135 +254,139 @@ class _GearPageState extends State<GearPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
-      appBar: AppBar(
-        title: const Text(
-          'My Gear',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: const Color(0xFF17243A),
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
+      backgroundColor: const Color(0xFFF7FCFF),
+      appBar: const TopBar(),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showGearForm(),
-        backgroundColor: const Color(0xFFD6A84F),
-        foregroundColor: const Color(0xFF17243A),
+        backgroundColor: const Color(0xFFBDF2E1),
+        foregroundColor: const Color(0xFF0C2A7A),
         icon: const Icon(Icons.add),
         label: const Text(
           'Tambah Gear',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: Consumer<GearProvider>(
-        builder: (context, provider, child) {
-          if (provider.isLoading && provider.gears.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1400),
+          child: Consumer<GearProvider>(
+            builder: (context, provider, child) {
+              if (provider.isLoading && provider.gears.isEmpty) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-          if (provider.errorMessage != null && provider.gears.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: Colors.red,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(provider.errorMessage!, textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () {
-                        final userId = context.read<AuthProvider>().user?.uid;
-
-                        if (userId != null) {
-                          provider.listenUserGears(userId);
-                        }
-                      },
-                      child: const Text('Coba Lagi'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          if (provider.gears.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.camera_alt_outlined,
-                      size: 76,
-                      color: Color(0xFF9BA4B2),
-                    ),
-                    const SizedBox(height: 18),
-                    const Text(
-                      'Belum Ada Gear',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF17243A),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Tambahkan kamera atau lensa yang kamu miliki '
-                      'untuk mencatat perlengkapan fotografimu.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey, height: 1.5),
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton.icon(
-                      onPressed: () => _showGearForm(),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Tambah Gear Pertama'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF17243A),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 13,
+              if (provider.errorMessage != null && provider.gears.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 48,
+                          color: Colors.red,
                         ),
-                      ),
+                        const SizedBox(height: 12),
+                        Text(
+                          provider.errorMessage!,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () {
+                            final userId = context
+                                .read<AuthProvider>()
+                                .user
+                                ?.uid;
+
+                            if (userId != null) {
+                              provider.listenUserGears(userId);
+                            }
+                          },
+                          child: const Text('Coba Lagi'),
+                        ),
+                      ],
                     ),
+                  ),
+                );
+              }
+
+              if (provider.gears.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.camera_alt_outlined,
+                          size: 76,
+                          color: Color(0xFF9BA4B2),
+                        ),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'Belum Ada Gear',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0C2A7A),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Tambahkan kamera atau lensa yang kamu miliki '
+                          'untuk mencatat perlengkapan fotografimu.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey, height: 1.5),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton.icon(
+                          onPressed: () => _showGearForm(),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Tambah Gear Pertama'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0C2A7A),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              final cameras = provider.gears
+                  .where((gear) => gear.type == 'Kamera')
+                  .toList();
+
+              final lenses = provider.gears
+                  .where((gear) => gear.type == 'Lensa')
+                  .toList();
+
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
+                children: [
+                  _buildSummary(provider.gears.length),
+                  if (cameras.isNotEmpty) ...[
+                    _buildSectionTitle('Kamera', cameras.length),
+                    ...cameras.map(_buildGearCard),
                   ],
-                ),
-              ),
-            );
-          }
-
-          final cameras = provider.gears
-              .where((gear) => gear.type == 'Kamera')
-              .toList();
-
-          final lenses = provider.gears
-              .where((gear) => gear.type == 'Lensa')
-              .toList();
-
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
-            children: [
-              _buildSummary(provider.gears.length),
-              if (cameras.isNotEmpty) ...[
-                _buildSectionTitle('Kamera', cameras.length),
-                ...cameras.map(_buildGearCard),
-              ],
-              if (lenses.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _buildSectionTitle('Lensa', lenses.length),
-                ...lenses.map(_buildGearCard),
-              ],
-            ],
-          );
-        },
+                  if (lenses.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _buildSectionTitle('Lensa', lenses.length),
+                    ...lenses.map(_buildGearCard),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -390,19 +396,19 @@ class _GearPageState extends State<GearPage> {
       padding: const EdgeInsets.all(20),
       margin: const EdgeInsets.only(bottom: 24),
       decoration: BoxDecoration(
-        color: const Color(0xFF17243A),
+        color: const Color(0xFF0C2A7A),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         children: [
-          const Icon(Icons.camera_enhance, color: Color(0xFFD6A84F), size: 38),
+          const Icon(Icons.camera_enhance, color: Color(0xFFBDF2E1), size: 38),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Perlengkapan Fotografi',
+                  'My Gear',
                   style: TextStyle(color: Colors.white70, fontSize: 13),
                 ),
                 const SizedBox(height: 5),
@@ -432,7 +438,7 @@ class _GearPageState extends State<GearPage> {
             style: const TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF17243A),
+              color: Color(0xFF0C2A7A),
             ),
           ),
           const SizedBox(width: 8),
@@ -447,7 +453,7 @@ class _GearPageState extends State<GearPage> {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF17243A),
+                color: Color(0xFF0C2A7A),
               ),
             ),
           ),
@@ -474,12 +480,12 @@ class _GearPageState extends State<GearPage> {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: const Color(0xFFF0F2F6),
+                color: const Color(0xFFDDF8F1),
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
                 isCamera ? Icons.camera_alt : Icons.camera,
-                color: const Color(0xFF17243A),
+                color: const Color(0xFF0C2A7A),
                 size: 27,
               ),
             ),
@@ -493,7 +499,7 @@ class _GearPageState extends State<GearPage> {
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
-                      color: Color(0xFF17243A),
+                      color: Color(0xFF0C2A7A),
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -505,7 +511,7 @@ class _GearPageState extends State<GearPage> {
                   Text(
                     gear.type,
                     style: const TextStyle(
-                      color: Color(0xFFB58A38),
+                      color: Color(0xFF0E9F77),
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),

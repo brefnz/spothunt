@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../data/sample_spots.dart';
 import '../models/spot_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../screens/spot_detail_page.dart';
+import '../services/firestore_service.dart';
+import 'top_bar.dart';
 
 const navy = Color(0xFF0C2A7A);
 const blue = Color(0xFF3553A4);
@@ -24,49 +27,27 @@ class SpotScaffold extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.onSearch,
     required this.actions,
     required this.child,
   });
 
   final IconData icon;
   final String title, subtitle;
-  final ValueChanged<String> onSearch;
   final List<Widget> actions;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 600;
     return ColoredBox(
       color: pageBg,
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.only(top: 12),
           child: Column(
             children: [
-              Row(
-                children: [
-                  Image.asset('assets/images/profile/logo.png', width: 52),
-                  const SizedBox(width: 8),
-                  if (wide) ...[
-                    Text('SpotHunt\nCamera', style: ts(16, FontWeight.w800)),
-                    const SizedBox(width: 32),
-                  ],
-                  Expanded(
-                    child: TextField(
-                      onChanged: onSearch,
-                      style: ts(14),
-                      decoration: const InputDecoration(
-                        hintText: 'Search location...',
-                        prefixIcon: Icon(Icons.search, color: navy),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
+              const SearchField(),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   CircleAvatar(
@@ -105,11 +86,6 @@ class SpotTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final saved = context.watch<WishlistProvider>().isSaved(spot.id);
-    const empty = ColoredBox(
-      color: softMint,
-      child: Center(child: Icon(Icons.photo_camera_outlined, color: navy)),
-    );
-
     return Material(
       color: Colors.white,
       clipBehavior: Clip.antiAlias,
@@ -129,13 +105,7 @@ class SpotTile extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  spot.imageUrls.isEmpty
-                      ? empty
-                      : Image.network(
-                          spot.imageUrls.first,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => empty,
-                        ),
+                  spotImage(spot.imageUrls.firstOrNull),
                   Positioned(
                     top: 6,
                     right: 6,
@@ -170,6 +140,7 @@ class SpotTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: ts(12, FontWeight.w500, blue),
                   ),
+                  UploaderName(userId: spot.userId),
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -213,7 +184,10 @@ Widget viewToggle(bool list, ValueChanged<bool> onChanged) => Row(
           backgroundColor: list == v ? mint : Colors.white,
         ),
         onPressed: () => onChanged(v),
-        icon: Icon(v ? Icons.format_list_bulleted : Icons.grid_view, color: navy),
+        icon: Icon(
+          v ? Icons.format_list_bulleted : Icons.grid_view,
+          color: navy,
+        ),
       ),
   ],
 );
@@ -236,4 +210,77 @@ Future<void> toggleWishlist(
       const SnackBar(content: Text('Gagal memperbarui wishlist.')),
     );
   }
+}
+
+/// Foto bisa dari internet atau dari assets (data contoh).
+ImageProvider spotProvider(String url) =>
+    url.startsWith('assets/') ? AssetImage(url) : NetworkImage(url);
+
+Widget spotImage(String? url) {
+  const empty = ColoredBox(
+    color: softMint,
+    child: Center(child: Icon(Icons.photo_camera_outlined, color: navy)),
+  );
+  if (url == null) return empty;
+  return Image(
+    image: spotProvider(url),
+    fit: BoxFit.cover,
+    width: double.infinity,
+    height: double.infinity,
+    errorBuilder: (_, _, _) => empty,
+  );
+}
+
+const pageWidth = 1400.0;
+
+/// Lebar isi yang sama di semua halaman.
+class PageFrame extends StatelessWidget {
+  const PageFrame({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: pageWidth),
+      child: SizedBox(
+        width: double.infinity,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Nama pengunggah: akun contoh atau dari koleksi users.
+class UploaderName extends StatelessWidget {
+  const UploaderName({super.key, required this.userId});
+
+  final String userId;
+
+  static final _cache = <String, Future<String?>>{};
+
+  Future<String?> _load() async {
+    try {
+      return (await FirestoreService().getUser(userId))?.displayName;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+    future: _cache.putIfAbsent(
+      userId,
+      () => sampleUsers[userId] == null
+          ? _load()
+          : Future.value(sampleUsers[userId]),
+    ),
+    builder: (_, snapshot) => snapshot.data == null
+        ? const SizedBox.shrink()
+        : Text('oleh ${snapshot.data}', maxLines: 1, style: ts(11)),
+  );
 }

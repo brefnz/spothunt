@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'dart:typed_data';
+import '../widgets/top_bar.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -416,9 +419,15 @@ class _AddSpotPageState extends State<AddSpotPage> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     return Scaffold(
       backgroundColor: pageBg,
-      appBar: AppBar(title: const Text('Add New Spot')),
+      appBar: const TopBar(),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.symmetric(
+          vertical: 16,
+          horizontal: math.max(
+            16,
+            (MediaQuery.sizeOf(context).width - 1400) / 2,
+          ),
+        ),
         child: Form(
           key: _formKey,
           child: Column(

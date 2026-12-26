@@ -74,6 +74,9 @@ class StorageService {
 
   // Menghapus satu gambar
   Future<void> deleteImage(String imageUrl) async {
+    // Foto data contoh ada di assets, tidak ada di Supabase.
+    if (imageUrl.startsWith('assets/')) return;
+
     try {
       final uri = Uri.parse(imageUrl);
       final pathSegments = uri.pathSegments;

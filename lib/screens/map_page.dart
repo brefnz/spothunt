@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../widgets/top_bar.dart';
 
 import '../models/spot_model.dart';
 import '../providers/auth_provider.dart';
@@ -34,6 +38,27 @@ class _MapPageState extends State<MapPage> {
     ProfilePage(onOpenTab: (i) => setState(() => _selectedIndex = i)),
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    openProfile.addListener(_showProfile);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final user = context.read<AuthProvider>().user;
+      if (user != null) {
+        context.read<SpotProvider>().listenUserSpots(user.uid);
+      }
+    });
+  }
+
+  void _showProfile() => setState(() => _selectedIndex = 3);
+
+  @override
+  void dispose() {
+    openProfile.removeListener(_showProfile);
+    super.dispose();
+  }
+
   Future<void> _openAddSpot() async {
     await Navigator.push(
       context,
@@ -45,7 +70,8 @@ class _MapPageState extends State<MapPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: pageBg,
-      body: _pages[_selectedIndex],
+      appBar: const TopBar(),
+      body: PageFrame(child: _pages[_selectedIndex]),
       bottomNavigationBar: AppBottomNav(
         index: _selectedIndex < 2 ? _selectedIndex : _selectedIndex + 1,
         onTap: (index) {
@@ -67,11 +93,10 @@ class MapContent extends StatefulWidget {
   State<MapContent> createState() => _MapContentState();
 }
 
-class _MapContentState extends State<MapContent> {
+class _MapContentState extends State<MapContent> with SearchAware<MapContent> {
   static const _green = Color(0xFF17C995);
 
   final _map = MapController();
-  String _query = '';
   bool _satellite = false;
   Position? _position;
   SpotModel? _selected;
@@ -79,6 +104,10 @@ class _MapContentState extends State<MapContent> {
   @override
   void initState() {
     super.initState();
+    searchSubmitted.addListener(_jump);
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => _satellite = p.getBool('satellite') ?? false);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<SpotProvider>().listenPublishedSpots();
@@ -89,11 +118,27 @@ class _MapContentState extends State<MapContent> {
     });
   }
 
+  @override
+  void dispose() {
+    searchSubmitted.removeListener(_jump);
+    super.dispose();
+  }
+
+  // Enter di kolom pencarian: lompat ke hasil pertama.
+  void _jump() {
+    final q = searchController.text.toLowerCase().trim();
+    if (q.isEmpty) return;
+    for (final s in context.read<SpotProvider>().publishedSpots) {
+      if ('${s.title} ${s.address}'.toLowerCase().contains(q)) {
+        _select(s, MediaQuery.sizeOf(context).width >= 900);
+        return;
+      }
+    }
+  }
+
   void _message(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _locate() async {
@@ -139,88 +184,124 @@ class _MapContentState extends State<MapContent> {
 
   Widget _detail(BuildContext context, SpotModel s) {
     final saved = context.watch<WishlistProvider>().isSaved(s.id);
-    const empty = ColoredBox(
-      color: softMint,
-      child: Center(child: Icon(Icons.photo_camera_outlined, color: navy)),
-    );
     final info = [
       ('ISO', s.iso),
       ('Shutter', s.shutterSpeed),
       ('Aperture', s.aperture),
     ];
 
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 200,
-            child: s.imageUrls.isEmpty
-                ? empty
-                : Image.network(
-                    s.imageUrls.first,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => empty,
-                  ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final height = math.max(c.maxHeight, 620.0);
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: c.maxWidth,
+            height: height,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(s.title, style: ts(24, FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text(
-                  [s.address, ?_distance(s)].join(' • '),
-                  style: ts(13, FontWeight.w500, blue),
-                ),
-                const SizedBox(height: 10),
-                Text(s.description, style: ts(13)),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: softMint,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      for (final (label, value) in info)
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(label, style: ts(12, FontWeight.w700)),
-                              Text(value ?? '-', style: ts(12)),
-                            ],
+                      spotImage(s.imageUrls.firstOrNull),
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: IconButton.filled(
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.white,
                           ),
+                          onPressed: () {
+                            if (MediaQuery.sizeOf(context).width < 900) {
+                              Navigator.pop(context);
+                            } else {
+                              setState(() => _selected = null);
+                            }
+                          },
+                          icon: const Icon(Icons.close, color: navy),
                         ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                ElevatedButton.icon(
-                  onPressed: () => _openMaps(s),
-                  icon: const Icon(Icons.near_me_outlined),
-                  label: const Text('Open in Maps'),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: () => toggleWishlist(context, s.id, saved),
-                  icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
-                  label: Text(saved ? 'Saved' : 'Add to Wishlist'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => SpotDetailPage(spot: s)),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        s.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(24, FontWeight.w800),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        [s.address, ?_distance(s)].join(' • '),
+                        style: ts(13, FontWeight.w500, blue),
+                      ),
+                      UploaderName(userId: s.userId),
+                      const SizedBox(height: 10),
+                      Text(
+                        s.description,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(13),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: softMint,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            for (final (label, value) in info)
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    Text(label, style: ts(12, FontWeight.w700)),
+                                    Text(value ?? '-', style: ts(12)),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton.icon(
+                        onPressed: () => _openMaps(s),
+                        icon: const Icon(Icons.near_me_outlined),
+                        label: const Text('Open in Maps'),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => toggleWishlist(context, s.id, saved),
+                        icon: Icon(
+                          saved ? Icons.bookmark : Icons.bookmark_border,
+                        ),
+                        label: Text(saved ? 'Saved' : 'Add to Wishlist'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => SpotDetailPage(spot: s),
+                          ),
+                        ),
+                        child: const Text('Lihat detail lengkap'),
+                      ),
+                    ],
                   ),
-                  child: const Text('Lihat detail lengkap'),
                 ),
               ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -252,10 +333,11 @@ class _MapContentState extends State<MapContent> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SpotProvider>();
-    final q = _query.toLowerCase().trim();
+    final q = searchController.text.toLowerCase().trim();
     final spots = provider.publishedSpots
         .where(
-          (s) => '${s.title} ${s.address} ${s.category}'.toLowerCase().contains(q),
+          (s) =>
+              '${s.title} ${s.address} ${s.category}'.toLowerCase().contains(q),
         )
         .toList();
     final wide = MediaQuery.sizeOf(context).width >= 900;
@@ -266,8 +348,8 @@ class _MapContentState extends State<MapContent> {
         FlutterMap(
           mapController: _map,
           options: const MapOptions(
-            initialCenter: LatLng(-6.2, 106.8167),
-            initialZoom: 11,
+            initialCenter: LatLng(-2.5, 118),
+            initialZoom: 5,
             minZoom: 3,
             maxZoom: 18,
           ),
@@ -371,49 +453,47 @@ class _MapContentState extends State<MapContent> {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Column(
           children: [
-            Row(
-              children: [
-                Image.asset('assets/images/profile/logo.png', width: 52),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    onChanged: (v) => setState(() => _query = v),
-                    // Enter: lompat ke hasil pertama.
-                    onSubmitted: (_) {
-                      final found = context
-                          .read<SpotProvider>()
-                          .publishedSpots
-                          .where(
-                            (s) => '${s.title} ${s.address}'
-                                .toLowerCase()
-                                .contains(_query.toLowerCase().trim()),
-                          );
-                      if (found.isNotEmpty) _select(found.first, wide);
-                    },
-                    decoration: const InputDecoration(
-                      hintText: 'Search location...',
-                      prefixIcon: Icon(Icons.search, color: navy),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            const SearchField(),
             const SizedBox(height: 12),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(child: rounded(map)),
-                  if (wide && selected != null) ...[
-                    const SizedBox(width: 12),
-                    SizedBox(
-                      width: 380,
-                      child: rounded(_detail(context, selected)),
+                  if (wide)
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOutCubic,
+                      child: SizedBox(
+                        width: selected == null ? 0 : 392,
+                        child: selected == null
+                            ? null
+                            : Padding(
+                                padding: const EdgeInsets.only(left: 12),
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 300),
+                                  transitionBuilder: (child, anim) =>
+                                      FadeTransition(
+                                        opacity: anim,
+                                        child: SlideTransition(
+                                          position: Tween(
+                                            begin: const Offset(0.15, 0),
+                                            end: Offset.zero,
+                                          ).animate(anim),
+                                          child: child,
+                                        ),
+                                      ),
+                                  child: KeyedSubtree(
+                                    key: ValueKey(selected.id),
+                                    child: rounded(_detail(context, selected)),
+                                  ),
+                                ),
+                              ),
+                      ),
                     ),
-                  ],
                 ],
               ),
             ),

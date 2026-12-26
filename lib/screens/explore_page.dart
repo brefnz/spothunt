@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
+import '../widgets/top_bar.dart';
 
 import '../models/spot_model.dart';
 import '../providers/auth_provider.dart';
@@ -23,8 +24,9 @@ class ExplorePage extends StatefulWidget {
   State<ExplorePage> createState() => _ExplorePageState();
 }
 
-class _ExplorePageState extends State<ExplorePage> {
-  String _query = '', _category = 'All', _distance = 'Any';
+class _ExplorePageState extends State<ExplorePage>
+    with SearchAware<ExplorePage> {
+  String _category = 'All', _distance = 'Any';
   bool _list = false;
   Position? _position;
 
@@ -42,7 +44,7 @@ class _ExplorePageState extends State<ExplorePage> {
   }
 
   bool _matches(SpotModel s) {
-    final q = _query.toLowerCase().trim();
+    final q = searchController.text.toLowerCase().trim();
     if (q.isNotEmpty &&
         !'${s.title} ${s.category} ${s.address}'.toLowerCase().contains(q)) {
       return false;
@@ -182,7 +184,6 @@ class _ExplorePageState extends State<ExplorePage> {
       icon: Icons.explore_outlined,
       title: 'Explore Spots',
       subtitle: '${spots.length} photography spots',
-      onSearch: (v) => setState(() => _query = v),
       actions: [
         IconButton(
           tooltip: 'Filter',

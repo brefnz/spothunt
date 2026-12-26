@@ -22,6 +22,17 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1432),
+        child: _bar(context),
+      ),
+    );
+  }
+
+  Widget _bar(BuildContext context) {
     return SafeArea(
       top: false,
       child: Container(
